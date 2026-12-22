@@ -29,7 +29,7 @@ function Home() {
           <p className="text-sm text-muted">เลือกจำนวน แล้วเพิ่มชีสหรือไม่ใส่ผักอย่างละ +{CHEESE} บาท</p>
           <div className="mt-3 grid gap-3">
             {MENU.map((item, index) => (
-              <MenuCard key={item.id} id={item.id} eager={index === 0} open={shop.open} />
+              <MenuCard key={item.id} id={item.id} index={index} eager={index === 0} open={shop.open} />
             ))}
           </div>
         </div>
@@ -42,12 +42,14 @@ function Home() {
 
 function Hero({ shop }: { shop: ShopPublic }) {
   return (
-    <section className="overflow-hidden rounded-card border border-line bg-card">
-      <img
-        src="/menu/hero.jpg"
-        alt="เคบับห่อสดของร้าน NB Kebab"
-        className="h-48 w-full object-cover sm:h-56"
-      />
+    <section className="rise relative overflow-hidden rounded-card border border-line bg-card lift">
+      <div className="relative h-48 overflow-hidden sm:h-56">
+        <img
+          src="/menu/hero.jpg"
+          alt="เคบับห่อสดของร้าน NB Kebab"
+          className="hero-photo h-full w-full object-cover"
+        />
+      </div>
       <div className="flex items-start justify-between gap-3 px-4 py-3">
         <div>
           <p className="font-display text-2xl leading-tight">ห่อสด ส่งถึงที่</p>
@@ -56,7 +58,7 @@ function Hero({ shop }: { shop: ShopPublic }) {
         <span
           className={
             shop.open
-              ? "shrink-0 rounded-full bg-herb px-3 py-1 text-xs font-semibold text-card"
+              ? "live-pill shrink-0 rounded-full bg-herb px-3 py-1 text-xs font-semibold text-card"
               : "shrink-0 rounded-full bg-ink px-3 py-1 text-xs font-semibold text-card"
           }
         >
@@ -70,10 +72,11 @@ function Hero({ shop }: { shop: ShopPublic }) {
   );
 }
 
-function MenuCard({ id, eager, open }: { id: string; eager: boolean; open: boolean }) {
+function MenuCard({ id, index, eager, open }: { id: string; index: number; eager: boolean; open: boolean }) {
   const item = findMenu(id);
   const [cheese, setCheese] = useState(false);
   const [noVeg, setNoVeg] = useState(false);
+  const [pip, setPip] = useState(0);
   const lines = useCart((state) => state.lines);
   const add = useCart((state) => state.add);
   const setQty = useCart((state) => state.setQty);
@@ -84,18 +87,28 @@ function MenuCard({ id, eager, open }: { id: string; eager: boolean; open: boole
     ? lines.filter((line) => line.menuId === id).reduce((sum, line) => sum + line.qty, 0)
     : 0;
   const price = item.price + (cheese ? CHEESE : 0) + (noVeg ? NO_VEG : 0);
+  const addOne = () => {
+    add(id, cheese, noVeg);
+    setPip((value) => value + 1);
+  };
 
   return (
-    <article className="rounded-card border border-line bg-card p-3">
+    <article
+      className="rise rounded-card border border-line bg-card p-3 lift"
+      style={{ animationDelay: `${80 + index * 70}ms` }}
+    >
       <div className="flex gap-3">
-        <img
-          src={item.image}
-          alt={item.name}
-          width={112}
-          height={112}
-          loading={eager ? "eager" : "lazy"}
-          className="size-28 shrink-0 rounded-2xl object-cover"
-        />
+        <div className="relative size-28 shrink-0">
+          <img
+            src={item.image}
+            alt={item.name}
+            width={112}
+            height={112}
+            loading={eager ? "eager" : "lazy"}
+            className="size-28 rounded-2xl object-cover"
+          />
+          {pip > 0 ? <span key={pip} className="added-ring" aria-hidden="true" /> : null}
+        </div>
         <div className="flex min-w-0 flex-1 flex-col">
           <div className="flex items-start gap-2">
             <h3 className="font-display text-xl leading-tight">{item.name}</h3>
@@ -107,14 +120,23 @@ function MenuCard({ id, eager, open }: { id: string; eager: boolean; open: boole
           </div>
           <p className="mt-1 line-clamp-2 text-sm text-muted">{item.blurb}</p>
           <div className="mt-auto flex items-end justify-between gap-2 pt-2">
-            <p className="font-semibold text-chili">{baht(price)}</p>
-            <Qty
-              qty={qty}
-              disabled={!open}
-              onAdd={() => add(id, cheese, noVeg)}
-              onDec={() => setQty(id, cheese, noVeg, qty - 1)}
-              onInc={() => add(id, cheese, noVeg)}
-            />
+            <p key={price} className="qty-pop font-semibold text-chili">
+              {baht(price)}
+            </p>
+            <div className="relative">
+              {pip > 0 ? (
+                <span key={pip} className="pip">
+                  +1
+                </span>
+              ) : null}
+              <Qty
+                qty={qty}
+                disabled={!open}
+                onAdd={addOne}
+                onDec={() => setQty(id, cheese, noVeg, qty - 1)}
+                onInc={addOne}
+              />
+            </div>
           </div>
         </div>
       </div>
@@ -125,7 +147,7 @@ function MenuCard({ id, eager, open }: { id: string; eager: boolean; open: boole
           onClick={() => setCheese((value) => !value)}
           className={
             cheese
-              ? "inline-flex h-11 items-center rounded-full bg-chili px-4 text-sm font-semibold text-chili-ink"
+              ? "chip-on inline-flex h-11 items-center rounded-full bg-chili px-4 text-sm font-semibold text-chili-ink"
               : "inline-flex h-11 items-center rounded-full border border-line bg-paper px-4 text-sm font-semibold"
           }
         >
@@ -137,7 +159,7 @@ function MenuCard({ id, eager, open }: { id: string; eager: boolean; open: boole
           onClick={() => setNoVeg((value) => !value)}
           className={
             noVeg
-              ? "inline-flex h-11 items-center rounded-full bg-herb px-4 text-sm font-semibold text-card"
+              ? "chip-on inline-flex h-11 items-center rounded-full bg-herb px-4 text-sm font-semibold text-card"
               : "inline-flex h-11 items-center rounded-full border border-line bg-paper px-4 text-sm font-semibold"
           }
         >
@@ -185,7 +207,9 @@ function Qty({
       >
         <Minus className="size-4" aria-hidden="true" />
       </button>
-      <span className="w-6 text-center font-semibold">{qty}</span>
+      <span key={qty} className="qty-pop w-6 text-center font-semibold">
+        {qty}
+      </span>
       <button
         type="button"
         aria-label="เพิ่มจำนวน"
@@ -203,14 +227,14 @@ function CartAside({ count, total, open }: { count: number; total: number; open:
   const lines = useCart((state) => state.lines);
   if (count <= 0) {
     return (
-      <aside className="sticky top-20 mt-6 hidden rounded-card border border-dashed border-line bg-card p-4 lg:block">
+      <aside className="rise sticky top-20 mt-6 hidden rounded-card border border-dashed border-line bg-card p-4 lg:block">
         <p className="font-display text-lg">ตะกร้ายังว่าง</p>
         <p className="mt-1 text-sm text-muted">เลือกเมนูทางซ้าย แล้วกดสั่งเลย</p>
       </aside>
     );
   }
   return (
-    <aside className="sticky top-20 mt-6 hidden rounded-card border border-line bg-card p-4 lg:block">
+    <aside className="rise sticky top-20 mt-6 hidden rounded-card border border-line bg-card p-4 lift lg:block">
       <CartLines lines={lines} />
       <p className="mt-3 font-display text-2xl">{baht(total)}</p>
       <CheckoutLink open={open} />
@@ -220,11 +244,13 @@ function CartAside({ count, total, open }: { count: number; total: number; open:
 
 function CartBar({ count, total, open }: { count: number; total: number; open: boolean }) {
   return (
-    <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-card px-4 py-3 lg:hidden">
+    <div className="cart-dock fixed inset-x-0 bottom-0 z-20 border-t border-line bg-card/95 px-4 py-3 shadow-[0_-12px_30px_-18px_rgb(28_20_16_/_0.45)] backdrop-blur lg:hidden">
       <div className="mx-auto flex max-w-lg items-center gap-3">
         <div className="min-w-0 flex-1">
           <p className="text-xs text-muted">{count} ชิ้นในตะกร้า</p>
-          <p className="font-display text-xl leading-tight">{baht(total)}</p>
+          <p key={count} className="qty-pop font-display text-xl leading-tight">
+            {baht(total)}
+          </p>
         </div>
         <CheckoutLink open={open} compact />
       </div>
@@ -245,8 +271,8 @@ function CheckoutLink({ open, compact = false }: { open: boolean; compact?: bool
       to="/checkout"
       className={
         compact
-          ? "inline-flex h-12 items-center rounded-full bg-chili px-5 font-semibold text-chili-ink"
-          : "mt-3 inline-flex h-12 w-full items-center justify-center rounded-full bg-chili font-semibold text-chili-ink"
+          ? "cta inline-flex h-12 items-center rounded-full bg-chili px-5 font-semibold text-chili-ink"
+          : "cta mt-3 inline-flex h-12 w-full items-center justify-center rounded-full bg-chili font-semibold text-chili-ink"
       }
     >
       สั่งเลย

@@ -54,21 +54,21 @@ function OrderPage() {
         </div>
       ) : (
         <article className="grid gap-4">
-          <div className="rounded-card border border-line bg-card p-5">
+          <div className="rise rounded-card border border-line bg-card p-5 lift">
             <p className="text-sm text-muted">รหัสออเดอร์</p>
-            <h1 className="font-display text-4xl tracking-wide">{order.id}</h1>
+            <h1 className="stamp font-display text-4xl tracking-wide">{order.id}</h1>
             <p className="mt-1 text-sm text-muted">{formatWhen(order.createdAt)}</p>
             <p className="mt-3 font-semibold">
               {order.status === "cancelled" ? "ออเดอร์ถูกยกเลิก" : statusLabel(order.status)}
             </p>
             {order.status !== "cancelled" ? <Timeline status={order.status} /> : null}
           </div>
-          <section className="rounded-card border border-line bg-card p-5 text-sm">
+          <section className="rise rounded-card border border-line bg-card p-5 text-sm lift" style={{ animationDelay: "90ms" }}>
             <h2 className="font-display text-lg">รายการ</h2>
             <p className="mt-2">{itemSummary(order.items)}</p>
             <p className="mt-3 font-display text-2xl">{baht(order.total)}</p>
           </section>
-          <section className="rounded-card border border-line bg-card p-5 text-sm">
+          <section className="rise rounded-card border border-line bg-card p-5 text-sm lift" style={{ animationDelay: "150ms" }}>
             <h2 className="font-display text-lg">ผู้สั่ง</h2>
             <p className="mt-2 font-semibold">{order.customerName}</p>
             <p>{order.phone}</p>
@@ -92,8 +92,11 @@ function Timeline({ status }: { status: OrderStatus }) {
         const on = stepIndex <= index;
         return (
           <li key={step} className="grid gap-1">
-            <span className={on ? "h-1.5 rounded-full bg-chili" : "h-1.5 rounded-full bg-line"} />
-            <span className={on ? "text-xs font-semibold" : "text-xs text-muted"}>{statusLabel(step)}</span>
+            <span
+              className={on ? "bar-on h-1.5 rounded-full bg-chili" : "h-1.5 rounded-full bg-line"}
+              style={on ? { animationDelay: `${stepIndex * 90}ms` } : undefined}
+            />
+            <span className={stepIndex === index ? "text-xs font-semibold text-chili" : on ? "text-xs font-semibold" : "text-xs text-muted"}>{statusLabel(step)}</span>
           </li>
         );
       })}

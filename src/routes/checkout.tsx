@@ -88,7 +88,7 @@ function Checkout() {
             </Link>
           </div>
         ) : (
-          <ul className="rounded-card border border-line bg-card p-4">
+          <ul className="rise rounded-card border border-line bg-card p-4 lift">
             {lines.map((line) => {
               const item = findMenu(line.menuId);
               if (!item) return null;
@@ -166,7 +166,7 @@ function Checkout() {
             <button
               type="submit"
               disabled={pending || !shop.open || lines.length === 0}
-              className="ml-auto inline-flex h-12 items-center rounded-full bg-chili px-5 font-semibold text-chili-ink disabled:opacity-40"
+              className="cta ml-auto inline-flex h-12 items-center rounded-full bg-chili px-5 font-semibold text-chili-ink disabled:opacity-40"
             >
               {pending ? "กำลังส่ง..." : `สั่ง ${baht(total)}`}
             </button>

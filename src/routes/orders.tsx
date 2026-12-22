@@ -63,14 +63,15 @@ function OrdersPage() {
           </p>
         ) : (
           <ul className="grid gap-3">
-            {saved.map((row) => {
+            {saved.map((row, index) => {
               const order = live[row.id];
               return (
                 <li key={row.id}>
                   <Link
                     to="/order/$id"
                     params={{ id: row.id }}
-                    className="block rounded-card border border-line bg-card p-4"
+                    className="rise block rounded-card border border-line bg-card p-4 lift"
+                    style={{ animationDelay: `${index * 60}ms` }}
                   >
                     <div className="flex items-start justify-between gap-3">
                       <p className="font-display text-xl">{row.id}</p>
