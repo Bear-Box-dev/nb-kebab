@@ -34,7 +34,6 @@ const FILTERS = ["all", "new", "cooking", "delivering", "done", "cancelled"] as 
 function AdminPage() {
   const [phase, setPhase] = useState<"loading" | "setup" | "lock" | "ready">("loading");
   const [pin, setPin] = useState("");
-  const [draft, setDraft] = useState("");
   const [error, setError] = useState("");
   const [orders, setOrders] = useState<OrderView[]>([]);
   const [settings, setSettings] = useState<ShopSettings | null>(null);
@@ -85,7 +84,6 @@ function AdminPage() {
     setPin(nextPin);
     setOrders(loaded.orders);
     setSettings(loaded.settings);
-    setDraft("");
     setPhase("ready");
   }
 
