@@ -2,8 +2,8 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { Shell } from "@/components/shell";
 import { cartTotal, useCart } from "@/lib/cart";
-import { baht, paymentLabel } from "@/lib/format";
-import { CHEESE, findMenu } from "@/lib/menu";
+import { baht, extrasText } from "@/lib/format";
+import { CHEESE, findMenu, NO_VEG } from "@/lib/menu";
 import { createOrder, publicShop } from "@/lib/orders.functions";
 import { useHydrated } from "@/lib/use-hydrated";
 
@@ -20,10 +20,8 @@ function Checkout() {
   const clear = useCart((state) => state.clear);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
-  const [address, setAddress] = useState("");
   const [note, setNote] = useState("");
   const [website, setWebsite] = useState("");
-  const [payment, setPayment] = useState<"cash" | "transfer">("cash");
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const total = hydrated ? cartTotal(lines) : 0;
@@ -38,13 +36,12 @@ function Checkout() {
         data: {
           name,
           phone,
-          address,
           note,
-          payment,
           website,
           items: lines.map((line) => ({
             menuId: line.menuId,
             cheese: line.cheese,
+            noVeg: Boolean(line.noVeg),
             qty: line.qty,
           })),
         },
@@ -67,7 +64,7 @@ function Checkout() {
       <form onSubmit={submit} className="grid gap-4 pb-28">
         <div>
           <h1 className="font-display text-2xl">ยืนยันออเดอร์</h1>
-          <p className="text-sm text-muted">กรอกจุดส่ง ร้านจะเห็นออเดอร์ทันที</p>
+          <p className="text-sm text-muted">กรอกชื่อกับเบอร์ ร้านจะเห็นออเดอร์ทันที</p>
         </div>
         {!hydrated || lines.length === 0 ? (
           <div className="rounded-card border border-line bg-card p-4">
@@ -81,15 +78,17 @@ function Checkout() {
             {lines.map((line) => {
               const item = findMenu(line.menuId);
               if (!item) return null;
-              const price = (item.price + (line.cheese ? CHEESE : 0)) * line.qty;
+              const extra = extrasText(line);
+              const price =
+                (item.price + (line.cheese ? CHEESE : 0) + (line.noVeg ? NO_VEG : 0)) * line.qty;
               return (
                 <li
-                  key={`${line.menuId}-${line.cheese ? "c" : "p"}`}
+                  key={`${line.menuId}-${line.cheese ? "c" : "p"}-${line.noVeg ? "n" : "v"}`}
                   className="flex justify-between gap-3 py-1 text-sm"
                 >
                   <span>
                     {item.name}
-                    {line.cheese ? " +ชีส" : ""} x{line.qty}
+                    {extra ? ` ${extra}` : ""} x{line.qty}
                   </span>
                   <span className="shrink-0 font-semibold">{baht(price)}</span>
                 </li>
@@ -126,48 +125,12 @@ function Checkout() {
           />
         </label>
         <label className="grid gap-1 text-sm font-semibold">
-          จุดส่ง
-          <textarea
-            value={address}
-            onChange={(event) => setAddress(event.target.value)}
-            required
-            rows={3}
-            placeholder="บ้าน หอ หรือจุดนัดรับ พร้อมจุดสังเกต"
-            className="rounded-2xl border border-line bg-card px-4 py-3 text-base font-normal"
-          />
-        </label>
-        <fieldset className="grid gap-2">
-          <legend className="text-sm font-semibold">วิธีชำระ</legend>
-          <div className="grid grid-cols-2 gap-2">
-            {(["cash", "transfer"] as const).map((value) => (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={payment === value}
-                onClick={() => setPayment(value)}
-                className={
-                  payment === value
-                    ? "h-12 rounded-2xl bg-chili font-semibold text-chili-ink"
-                    : "h-12 rounded-2xl border border-line bg-card font-semibold"
-                }
-              >
-                {paymentLabel(value)}
-              </button>
-            ))}
-          </div>
-          {payment === "transfer" ? (
-            <p className="rounded-2xl bg-paper px-4 py-3 text-sm whitespace-pre-wrap">
-              {shop.promptpay || "โอนตามที่ร้านแจ้งหลังรับออเดอร์"}
-            </p>
-          ) : null}
-        </fieldset>
-        <label className="grid gap-1 text-sm font-semibold">
           โน้ตถึงร้าน
           <textarea
             value={note}
             onChange={(event) => setNote(event.target.value)}
             rows={2}
-            placeholder="ไม่ใส่ผัก ซอสแยก เผ็ดน้อย"
+            placeholder="ซอสแยก เผ็ดน้อย"
             className="rounded-2xl border border-line bg-card px-4 py-3 text-base font-normal"
           />
         </label>

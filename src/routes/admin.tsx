@@ -226,7 +226,7 @@ function Dashboard({
     return orders.filter((order) => {
       if (filter !== "all" && order.status !== filter) return false;
       if (!q) return true;
-      const blob = `${order.id} ${order.customerName} ${order.phone} ${order.address}`.toLowerCase();
+      const blob = `${order.id} ${order.customerName} ${order.phone}`.toLowerCase();
       return blob.includes(q);
     });
   }, [orders, filter, query]);
@@ -278,7 +278,7 @@ function Dashboard({
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="ค้นหารหัส ชื่อ เบอร์ หรือที่อยู่"
+            placeholder="ค้นหารหัส ชื่อ หรือเบอร์"
             className="h-12 rounded-2xl border border-line bg-card px-4 text-base"
           />
           <div className="flex gap-2 overflow-x-auto pb-1">
@@ -313,12 +313,9 @@ function Dashboard({
                 <a href={`tel:${order.phone}`} className="text-sm text-chili">
                   {order.phone}
                 </a>
-                <p className="mt-1 whitespace-pre-wrap text-sm">{order.address}</p>
                 <p className="mt-2 text-sm">{itemSummary(order.items)}</p>
                 {order.note ? <p className="mt-1 text-sm text-muted">โน้ต: {order.note}</p> : null}
-                <p className="mt-2 font-semibold">
-                  {baht(order.total)} · {order.payment === "transfer" ? "โอน" : "เงินสด"}
-                </p>
+                <p className="mt-2 font-semibold">{baht(order.total)}</p>
                 <p className="mt-1 text-xs text-muted">
                   {order.sheetSynced
                     ? "เข้า Google Sheet แล้ว"
@@ -546,16 +543,14 @@ const tabOn = "h-11 shrink-0 rounded-full bg-ink px-4 text-sm font-semibold text
 const tabOff = "h-11 shrink-0 rounded-full border border-line bg-card px-4 text-sm font-semibold";
 
 function exportExcel(orders: OrderView[]) {
-  const header = ["เวลา", "รหัส", "ชื่อ", "โทร", "ที่อยู่", "รายการ", "ยอดบาท", "ชำระ", "สถานะ", "หมายเหตุ", "ชีต"];
+  const header = ["เวลา", "รหัส", "ชื่อ", "โทร", "รายการ", "ยอดบาท", "สถานะ", "หมายเหตุ", "ชีต"];
   const rows = orders.map((order) => [
     formatWhen(order.createdAt),
     order.id,
     order.customerName,
     order.phone,
-    order.address,
     itemSummary(order.items),
     String(order.total),
-    order.payment === "transfer" ? "โอนเงิน" : "เงินสด",
     statusLabel(order.status),
     order.note,
     order.sheetSynced ? "เข้าชีตแล้ว" : order.sheetError || "ยังไม่ส่งชีต",

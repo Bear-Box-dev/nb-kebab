@@ -1,4 +1,5 @@
 export const CHEESE = 30;
+export const NO_VEG = 30;
 
 export const MENU = [
   {
@@ -49,8 +50,8 @@ export function findMenu(id: string) {
   return MENU.find((item) => item.id === id) ?? null;
 }
 
-export function unitPrice(menuId: string, cheese: boolean) {
+export function unitPrice(menuId: string, cheese: boolean, noVeg = false) {
   const item = findMenu(menuId);
   if (!item) return 0;
-  return item.price + (cheese ? CHEESE : 0);
+  return item.price + (cheese ? CHEESE : 0) + (noVeg ? NO_VEG : 0);
 }

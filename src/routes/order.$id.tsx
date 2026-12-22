@@ -60,15 +60,11 @@ function OrderPage() {
             <h2 className="font-display text-lg">รายการ</h2>
             <p className="mt-2">{itemSummary(order.items)}</p>
             <p className="mt-3 font-display text-2xl">{baht(order.total)}</p>
-            <p className="mt-2 text-muted">
-              {order.payment === "transfer" ? "โอนเงิน" : "เงินสดตอนรับ"}
-            </p>
           </section>
           <section className="rounded-card border border-line bg-card p-5 text-sm">
-            <h2 className="font-display text-lg">จัดส่งถึง</h2>
+            <h2 className="font-display text-lg">ผู้สั่ง</h2>
             <p className="mt-2 font-semibold">{order.customerName}</p>
             <p>{order.phone}</p>
-            <p className="mt-1 whitespace-pre-wrap">{order.address}</p>
             {order.note ? <p className="mt-2 text-muted">โน้ต: {order.note}</p> : null}
           </section>
           <p className="text-sm text-muted">หน้านี้จะอัปเดตสถานะให้เอง เก็บรหัสไว้บอกคนส่งได้</p>

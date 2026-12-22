@@ -1,10 +1,11 @@
 import { createServerFn } from "@tanstack/react-start";
-import { CHEESE, findMenu } from "@/lib/menu";
+import { CHEESE, findMenu, NO_VEG } from "@/lib/menu";
 
 export type OrderItem = {
   menuId: string;
   name: string;
   cheese: boolean;
+  noVeg: boolean;
   qty: number;
   unit: number;
   line: number;
@@ -16,7 +17,7 @@ export type OrderView = {
   phone: string;
   address: string;
   note: string;
-  payment: "cash" | "transfer";
+  payment: "cash" | "transfer" | "";
   items: OrderItem[];
   total: number;
   status: "new" | "cooking" | "delivering" | "done" | "cancelled";
@@ -114,7 +115,7 @@ function parseItems(raw: string): OrderItem[] {
 }
 
 function toView(row: OrderRow): OrderView {
-  const payment = row.payment === "transfer" ? "transfer" : "cash";
+  const payment = row.payment === "transfer" || row.payment === "cash" ? row.payment : "";
   const status = STATUSES.includes(row.status as (typeof STATUSES)[number])
     ? (row.status as OrderView["status"])
     : "new";
@@ -125,7 +126,7 @@ function toView(row: OrderRow): OrderView {
     address: row.address,
     note: row.note,
     payment,
-    items: parseItems(row.items_json),
+    items: parseItems(row.items_json).map((item) => ({ ...item, noVeg: item.noVeg === true })),
     total: Number(row.total),
     status,
     sheetSynced: asBool(row.sheet_synced),
@@ -191,17 +192,20 @@ function bkkStamp(date = new Date()) {
 
 function sheetBody(order: OrderView, statusLabel: string) {
   const items = order.items
-    .map((item) => `${item.name} x${item.qty}${item.cheese ? " (+ชีส)" : ""}`)
+    .map((item) => {
+      const bits = [item.name];
+      if (item.cheese) bits.push("+ชีส");
+      if (item.noVeg) bits.push("ไม่ใส่ผัก");
+      return `${bits.join(" ")} x${item.qty}`;
+    })
     .join(", ");
   return {
     createdAt: bkkStamp(new Date(order.createdAt)),
     id: order.id,
     name: order.customerName,
     phone: order.phone,
-    address: order.address,
     items,
     total: order.total,
-    payment: order.payment === "transfer" ? "โอนเงิน" : "เงินสด",
     note: order.note,
     status: statusLabel,
   };
@@ -266,29 +270,32 @@ function priceItems(rawItems: unknown): OrderItem[] {
     throw new Error("ยังไม่ได้เลือกเมนู");
   }
   if (rawItems.length > 12) throw new Error("รายการเยอะเกินไป");
-  const merged = new Map<string, { menuId: string; cheese: boolean; qty: number }>();
+  const merged = new Map<string, { menuId: string; cheese: boolean; noVeg: boolean; qty: number }>();
   for (const raw of rawItems) {
     const row = asRecord(raw);
     const menuId = requiredText(row.menuId, 40, "เมนู");
     const item = findMenu(menuId);
     if (!item) throw new Error("มีเมนูที่ไม่มีในร้าน");
     if (typeof row.cheese !== "boolean") throw new Error("ตัวเลือกชีสไม่ถูกต้อง");
+    if (row.noVeg != null && typeof row.noVeg !== "boolean") throw new Error("ตัวเลือกผักไม่ถูกต้อง");
+    const noVeg = row.noVeg === true;
     if (typeof row.qty !== "number" || !Number.isInteger(row.qty) || row.qty < 1 || row.qty > 20) {
       throw new Error("จำนวนไม่ถูกต้อง");
     }
-    const key = `${menuId}:${row.cheese ? "1" : "0"}`;
+    const key = `${menuId}:${row.cheese ? "1" : "0"}:${noVeg ? "1" : "0"}`;
     const prev = merged.get(key);
     const qty = (prev?.qty ?? 0) + row.qty;
     if (qty > 20) throw new Error("สั่งได้ไม่เกิน 20 ชิ้นต่อรายการ");
-    merged.set(key, { menuId, cheese: row.cheese, qty });
+    merged.set(key, { menuId, cheese: row.cheese, noVeg, qty });
   }
   const items = [...merged.values()].map((line) => {
     const item = findMenu(line.menuId)!;
-    const unit = item.price + (line.cheese ? CHEESE : 0);
+    const unit = item.price + (line.cheese ? CHEESE : 0) + (line.noVeg ? NO_VEG : 0);
     return {
       menuId: line.menuId,
       name: item.name,
       cheese: line.cheese,
+      noVeg: line.noVeg,
       qty: line.qty,
       unit,
       line: unit * line.qty,
@@ -335,10 +342,7 @@ export const createOrder = createServerFn({ method: "POST" })
       if (open === "0") throw new Error("ร้านปิดรับออเดอร์ชั่วคราว");
       const customerName = requiredText(data.name, 80, "ชื่อ");
       const phone = normalizePhone(data.phone);
-      const address = requiredText(data.address, 300, "ที่อยู่จัดส่ง");
       const note = optionalText(data.note, 300, "หมายเหตุ");
-      const payment = data.payment === "transfer" ? "transfer" : data.payment === "cash" ? "cash" : null;
-      if (!payment) throw new Error("เลือกวิธีชำระเงิน");
       const items = priceItems(data.items);
       const total = items.reduce((sum, item) => sum + item.line, 0);
       const sql = await db();
@@ -348,7 +352,7 @@ export const createOrder = createServerFn({ method: "POST" })
         try {
           await sql`insert into orders
             (id, customer_name, phone, address, note, payment, items_json, total, status, sheet_synced, sheet_error)
-            values (${id}, ${customerName}, ${phone}, ${address}, ${note}, ${payment}, ${JSON.stringify(items)}, ${total}, 'new', false, '')`;
+            values (${id}, ${customerName}, ${phone}, ${""}, ${note}, ${""}, ${JSON.stringify(items)}, ${total}, 'new', false, '')`;
           break;
         } catch (error) {
           const message = error instanceof Error ? error.message : "";
@@ -360,9 +364,9 @@ export const createOrder = createServerFn({ method: "POST" })
         id,
         customerName,
         phone,
-        address,
+        address: "",
         note,
-        payment,
+        payment: "",
         items,
         total,
         status: "new",
@@ -533,10 +537,8 @@ export const testSheet = createServerFn({ method: "POST" })
         id: "TEST",
         name: "ทดสอบระบบ",
         phone: "-",
-        address: "-",
         items: "แถวทดสอบจาก NB Kebab ลบแถวนี้ได้",
         total: 0,
-        payment: "-",
         note: "",
         status: "ทดสอบ",
       });

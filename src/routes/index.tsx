@@ -3,8 +3,8 @@ import { useState } from "react";
 import { Minus, Plus } from "lucide-react";
 import { Shell } from "@/components/shell";
 import { cartCount, cartTotal, lineQty, useCart } from "@/lib/cart";
-import { baht } from "@/lib/format";
-import { CHEESE, findMenu, MENU } from "@/lib/menu";
+import { baht, extrasText } from "@/lib/format";
+import { CHEESE, findMenu, MENU, NO_VEG } from "@/lib/menu";
 import { publicShop, type ShopPublic } from "@/lib/orders.functions";
 import { useHydrated } from "@/lib/use-hydrated";
 
@@ -26,7 +26,7 @@ function Home() {
         <div className={count > 0 ? "pb-28 lg:pb-0" : ""}>
           <Hero shop={shop} />
           <h2 className="mt-6 font-display text-xl">เมนูเคบับ</h2>
-          <p className="text-sm text-muted">เลือกจำนวน แล้วกดเพิ่มชีสถ้าต้องการ +{CHEESE} บาท</p>
+          <p className="text-sm text-muted">เลือกจำนวน แล้วเพิ่มชีสหรือไม่ใส่ผักอย่างละ +{CHEESE} บาท</p>
           <div className="mt-3 grid gap-3">
             {MENU.map((item, index) => (
               <MenuCard key={item.id} id={item.id} eager={index === 0} open={shop.open} />
@@ -51,7 +51,7 @@ function Hero({ shop }: { shop: ShopPublic }) {
       <div className="flex items-start justify-between gap-3 px-4 py-3">
         <div>
           <p className="font-display text-2xl leading-tight">ห่อสด ส่งถึงที่</p>
-          <p className="mt-1 text-sm text-muted">ไก่ เนื้อ ทูน่า เลือกผสมได้ เพิ่มชีสได้ทุกเมนู</p>
+          <p className="mt-1 text-sm text-muted">ไก่ เนื้อ ทูน่า เลือกผสมได้ เพิ่มชีสหรือไม่ใส่ผักได้ทุกเมนู</p>
         </div>
         <span
           className={
@@ -73,15 +73,17 @@ function Hero({ shop }: { shop: ShopPublic }) {
 function MenuCard({ id, eager, open }: { id: string; eager: boolean; open: boolean }) {
   const item = findMenu(id);
   const [cheese, setCheese] = useState(false);
+  const [noVeg, setNoVeg] = useState(false);
   const lines = useCart((state) => state.lines);
   const add = useCart((state) => state.add);
   const setQty = useCart((state) => state.setQty);
   const hydrated = useHydrated();
   if (!item) return null;
-  const plain = hydrated ? lineQty(lines, id, false) : 0;
-  const withCheese = hydrated ? lineQty(lines, id, true) : 0;
-  const qty = cheese ? withCheese : plain;
-  const price = item.price + (cheese ? CHEESE : 0);
+  const qty = hydrated ? lineQty(lines, id, cheese, noVeg) : 0;
+  const inCart = hydrated
+    ? lines.filter((line) => line.menuId === id).reduce((sum, line) => sum + line.qty, 0)
+    : 0;
+  const price = item.price + (cheese ? CHEESE : 0) + (noVeg ? NO_VEG : 0);
 
   return (
     <article className="rounded-card border border-line bg-card p-3">
@@ -109,9 +111,9 @@ function MenuCard({ id, eager, open }: { id: string; eager: boolean; open: boole
             <Qty
               qty={qty}
               disabled={!open}
-              onAdd={() => add(id, cheese)}
-              onDec={() => setQty(id, cheese, qty - 1)}
-              onInc={() => add(id, cheese)}
+              onAdd={() => add(id, cheese, noVeg)}
+              onDec={() => setQty(id, cheese, noVeg, qty - 1)}
+              onInc={() => add(id, cheese, noVeg)}
             />
           </div>
         </div>
@@ -129,11 +131,19 @@ function MenuCard({ id, eager, open }: { id: string; eager: boolean; open: boole
         >
           เพิ่มชีส +{CHEESE}
         </button>
-        {plain + withCheese > 0 ? (
-          <p className="text-xs text-muted">
-            ในตะกร้า ธรรมดา {plain} · พร้อมชีส {withCheese}
-          </p>
-        ) : null}
+        <button
+          type="button"
+          aria-pressed={noVeg}
+          onClick={() => setNoVeg((value) => !value)}
+          className={
+            noVeg
+              ? "inline-flex h-11 items-center rounded-full bg-herb px-4 text-sm font-semibold text-card"
+              : "inline-flex h-11 items-center rounded-full border border-line bg-paper px-4 text-sm font-semibold"
+          }
+        >
+          ไม่ใส่ผัก +{NO_VEG}
+        </button>
+        {inCart > 0 ? <p className="text-xs text-muted">ในตะกร้า {inCart} ชิ้น</p> : null}
       </div>
       {!open ? <p className="mt-2 text-sm text-chili">ร้านปิดรับออเดอร์ชั่วคราว</p> : null}
     </article>
@@ -244,24 +254,28 @@ function CheckoutLink({ open, compact = false }: { open: boolean; compact?: bool
   );
 }
 
-function CartLines({ lines }: { lines: { menuId: string; cheese: boolean; qty: number }[] }) {
+function CartLines({ lines }: { lines: { menuId: string; cheese: boolean; noVeg?: boolean; qty: number }[] }) {
   const setQty = useCart((state) => state.setQty);
   return (
     <ul className="grid gap-2">
       {lines.map((line) => {
         const item = findMenu(line.menuId);
         if (!item) return null;
-        const price = (item.price + (line.cheese ? CHEESE : 0)) * line.qty;
+        const extra = extrasText(line);
+        const price = (item.price + (line.cheese ? CHEESE : 0) + (line.noVeg ? NO_VEG : 0)) * line.qty;
         return (
-          <li key={`${line.menuId}-${line.cheese ? "c" : "p"}`} className="flex items-center gap-2 text-sm">
+          <li
+            key={`${line.menuId}-${line.cheese ? "c" : "p"}-${line.noVeg ? "n" : "v"}`}
+            className="flex items-center gap-2 text-sm"
+          >
             <span className="min-w-0 flex-1">
               {item.name}
-              {line.cheese ? " +ชีส" : ""} · {line.qty}
+              {extra ? ` ${extra}` : ""} · {line.qty}
             </span>
             <span className="shrink-0">{baht(price)}</span>
             <button
               type="button"
-              onClick={() => setQty(line.menuId, line.cheese, 0)}
+              onClick={() => setQty(line.menuId, line.cheese, Boolean(line.noVeg), 0)}
               className="h-8 px-1 text-xs text-muted"
             >
               เอาออก

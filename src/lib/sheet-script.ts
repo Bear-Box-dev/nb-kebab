@@ -7,10 +7,8 @@ export const SHEET_SCRIPT = `function doPost(e) {
       "รหัสออเดอร์",
       "ชื่อ",
       "เบอร์โทร",
-      "ที่อยู่",
       "รายการ",
       "ยอดบาท",
-      "ชำระ",
       "หมายเหตุ",
       "สถานะ"
     ]);
@@ -20,10 +18,8 @@ export const SHEET_SCRIPT = `function doPost(e) {
     body.id || "",
     body.name || "",
     body.phone || "",
-    body.address || "",
     body.items || "",
     body.total || "",
-    body.payment || "",
     body.note || "",
     body.status || ""
   ]);

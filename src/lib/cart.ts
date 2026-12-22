@@ -4,37 +4,37 @@ import { cartTotalOf, type CartLine } from "@/lib/cart-math";
 
 type CartState = {
   lines: CartLine[];
-  add: (menuId: string, cheese: boolean) => void;
-  setQty: (menuId: string, cheese: boolean, qty: number) => void;
+  add: (menuId: string, cheese: boolean, noVeg: boolean) => void;
+  setQty: (menuId: string, cheese: boolean, noVeg: boolean, qty: number) => void;
   clear: () => void;
 };
+
+function sameLine(line: CartLine, menuId: string, cheese: boolean, noVeg: boolean) {
+  return line.menuId === menuId && line.cheese === cheese && Boolean(line.noVeg) === noVeg;
+}
 
 export const useCart = create<CartState>()(
   persist(
     (set, get) => ({
       lines: [],
-      add: (menuId, cheese) => {
+      add: (menuId, cheese, noVeg) => {
         const lines = get().lines;
-        const index = lines.findIndex(
-          (line) => line.menuId === menuId && line.cheese === cheese,
-        );
+        const index = lines.findIndex((line) => sameLine(line, menuId, cheese, noVeg));
         if (index >= 0) {
           if (lines[index].qty >= 20) return;
           const next = lines.slice();
-          next[index] = { ...next[index], qty: next[index].qty + 1 };
+          next[index] = { ...next[index], noVeg, qty: next[index].qty + 1 };
           set({ lines: next });
           return;
         }
-        set({ lines: [...lines, { menuId, cheese, qty: 1 }] });
+        set({ lines: [...lines, { menuId, cheese, noVeg, qty: 1 }] });
       },
-      setQty: (menuId, cheese, qty) => {
+      setQty: (menuId, cheese, noVeg, qty) => {
         const nextQty = Math.max(0, Math.min(20, Math.round(qty)));
         set({
           lines: get()
             .lines.map((line) =>
-              line.menuId === menuId && line.cheese === cheese
-                ? { ...line, qty: nextQty }
-                : line,
+              sameLine(line, menuId, cheese, noVeg) ? { ...line, noVeg, qty: nextQty } : line,
             )
             .filter((line) => line.qty > 0),
         });
@@ -45,11 +45,8 @@ export const useCart = create<CartState>()(
   ),
 );
 
-export function lineQty(lines: CartLine[], menuId: string, cheese: boolean) {
-  return (
-    lines.find((line) => line.menuId === menuId && line.cheese === cheese)?.qty ??
-    0
-  );
+export function lineQty(lines: CartLine[], menuId: string, cheese: boolean, noVeg: boolean) {
+  return lines.find((line) => sameLine(line, menuId, cheese, noVeg))?.qty ?? 0;
 }
 
 export function cartCount(lines: CartLine[]) {

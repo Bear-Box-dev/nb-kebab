@@ -2,8 +2,22 @@ export function baht(n: number) {
   return `${Math.round(n).toLocaleString("th-TH")} บาท`;
 }
 
-export function paymentLabel(payment: string) {
-  return payment === "transfer" ? "โอนเงิน" : "เงินสดตอนรับ";
+export function extrasText(item: { cheese?: boolean; noVeg?: boolean }) {
+  const bits: string[] = [];
+  if (item.cheese) bits.push("+ชีส");
+  if (item.noVeg) bits.push("ไม่ใส่ผัก");
+  return bits.join(" ");
+}
+
+export function itemSummary(
+  items: { name: string; qty: number; cheese?: boolean; noVeg?: boolean }[],
+) {
+  return items
+    .map((item) => {
+      const extra = extrasText(item);
+      return `${item.name}${extra ? ` ${extra}` : ""} x${item.qty}`;
+    })
+    .join(", ");
 }
 
 export const STATUS_LABEL = {
@@ -44,12 +58,4 @@ export function isTodayBangkok(iso: string) {
     day: "2-digit",
   });
   return fmt.format(date) === fmt.format(new Date());
-}
-
-export function itemSummary(
-  items: { name: string; qty: number; cheese: boolean }[],
-) {
-  return items
-    .map((item) => `${item.name} x${item.qty}${item.cheese ? " (+ชีส)" : ""}`)
-    .join(", ");
 }
