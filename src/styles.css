@@ -96,14 +96,6 @@
   animation: grow 460ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
-.logo-mark {
-  transition: transform 280ms cubic-bezier(0.2, 1.4, 0.4, 1);
-}
-
-.logo-mark:hover {
-  transform: rotate(-8deg) scale(1.08);
-}
-
 .added-ring {
   position: absolute;
   inset: 0;

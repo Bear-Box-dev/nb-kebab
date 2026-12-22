@@ -17,15 +17,15 @@ export function Shell({
   return (
     <div className="min-h-screen">
       <header className="sticky top-0 z-30 border-b border-line bg-card/80 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-5xl items-center gap-2 px-4">
-          <Link to="/" className="flex min-w-0 items-center gap-3">
-            <span className="logo-mark grid size-10 shrink-0 place-items-center rounded-2xl bg-chili font-display text-sm font-bold text-chili-ink shadow-[0_8px_16px_-10px_rgb(196_50_26)]">
-              NB
-            </span>
-            <span className="min-w-0">
-              <span className="block font-display text-lg leading-tight">NB Kebab</span>
-              <span className="block truncate text-xs text-muted">สั่งจากที่ไกล · ส่งถึงที่</span>
-            </span>
+        <div className="mx-auto flex max-w-5xl items-center gap-2 px-3 py-1.5">
+          <Link to="/" className="flex min-w-0 items-center">
+            <img
+              src="/logo.png"
+              alt="NB Kebab"
+              width={720}
+              height={717}
+              className="h-20 w-auto"
+            />
           </Link>
           <div className="ml-auto flex items-center gap-2">
             {bag > 0 ? (
