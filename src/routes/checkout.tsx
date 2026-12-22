@@ -2,8 +2,9 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { Shell } from "@/components/shell";
 import { cartTotal, useCart } from "@/lib/cart";
-import { baht, extrasText } from "@/lib/format";
+import { baht, extrasText, itemSummary } from "@/lib/format";
 import { CHEESE, findMenu, NO_VEG } from "@/lib/menu";
+import { rememberOrder } from "@/lib/order-history";
 import { createOrder, publicShop } from "@/lib/orders.functions";
 import { useHydrated } from "@/lib/use-hydrated";
 
@@ -52,6 +53,19 @@ function Checkout() {
         return;
       }
       clear();
+      rememberOrder({
+        id: result.id,
+        at: new Date().toISOString(),
+        total,
+        summary: itemSummary(
+          lines.map((line) => ({
+            name: findMenu(line.menuId)?.name ?? line.menuId,
+            qty: line.qty,
+            cheese: line.cheese,
+            noVeg: Boolean(line.noVeg),
+          })),
+        ),
+      });
       await navigate({ to: "/order/$id", params: { id: result.id } });
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "สั่งไม่สำเร็จ");

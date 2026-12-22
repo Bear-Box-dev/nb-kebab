@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Shell } from "@/components/shell";
 import { baht, formatWhen, itemSummary, statusLabel, type OrderStatus } from "@/lib/format";
+import { rememberOrder } from "@/lib/order-history";
 import { getOrder, type OrderView } from "@/lib/orders.functions";
 
 export const Route = createFileRoute("/order/$id")({
@@ -26,6 +27,12 @@ function OrderPage() {
         return;
       }
       setOrder(result.order);
+      rememberOrder({
+        id: result.order.id,
+        at: result.order.createdAt,
+        total: result.order.total,
+        summary: itemSummary(result.order.items),
+      });
       setMessage("");
     }
     void load();

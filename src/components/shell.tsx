@@ -22,8 +22,14 @@ export function Shell({
             </span>
           </Link>
           <Link
-            to="/admin"
+            to="/orders"
             className="ml-auto inline-flex h-11 items-center rounded-full border border-line px-4 text-sm font-semibold"
+          >
+            ประวัติ
+          </Link>
+          <Link
+            to="/admin"
+            className="inline-flex h-11 items-center rounded-full border border-line px-4 text-sm font-semibold"
           >
             แอดมิน
           </Link>
